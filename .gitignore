@@ -1,0 +1,16 @@
+# Raw audit artifacts — never commit these
+tmp/
+*.pem
+*.crt
+*.der
+*.json.gz
+attestation*.json
+bundle*.json
+*.pcap
+*.pcapng
+
+# Build output
+target/
+dist/
+node_modules/
+.DS_Store
