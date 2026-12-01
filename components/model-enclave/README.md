@@ -1,7 +1,8 @@
 # Model enclave
 
-- Repo: one per model; selected from the router's `config.yml`
-- Pinned: release tag/digest TBD
+- Selected model id: `deepseek-v4-1-flash`
+- Repo: `tinfoilsh/confidential-deepseek-v4-1-flash`
+- Pinned: `v0.0.10+b200` @ `e86525bcefa2eded51b41d24fe242ad5b916e4e3` (2026-10-28)
 - Role: runs the model server and weights. Sees the prompt.
 
 The router maps each model name to a repo. Different models are different repos

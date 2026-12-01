@@ -1,9 +1,19 @@
 # CVM image
 
 - Repo: `tinfoilsh/cvmimage`
-- Pinned: `platform-v0.1.15` @ `ba6affd593d6ef561b4cdf4765f7acf0f70247b0`
-  (confirm against the version the router/model releases pin)
 - Role: the shared confidential VM. Firmware boots this, and the CPU measures it.
+
+## Pinned versions in our path
+
+Each enclave pins its own CVM version in `tinfoil-config.yml`. We have three:
+
+| Hop | Version | Commit |
+| - | - | - |
+| Router | `v0.14.19` | `58d570cca75ed207edfd9a2a56f6846dd80de2bf` |
+| Web search / doc upload | `v0.14.15` | `eaa503d742d1613c9fb6bbc19895d781e164f8a6` |
+| Deepseek model | `v0.14.17` | `1dd522d3c09f30585d0a577b9989309e4199c565` |
+
+These are different measured substrates. A check on one does not cover another.
 
 ## What it contains
 

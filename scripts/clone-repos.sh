@@ -30,11 +30,14 @@ clone_at tinfoil-proxy                    https://github.com/tinfoilsh/tinfoil-p
 clone_at tinfoil-go                       https://github.com/tinfoilsh/tinfoil-go                       03e8fc1399cc1fc5241a4514bf6b849f67baa286
 clone_at tinfoil-rs                       https://github.com/tinfoilsh/tinfoil-rs                       2ff76e82fc13ae195551c52b232f15d72e6d4821
 clone_at confidential-model-router        https://github.com/tinfoilsh/confidential-model-router        fe157415bba3089a7bd28a3acfe2518423e3b853
-clone_at cvmimage                         https://github.com/tinfoilsh/cvmimage                         ba6affd593d6ef561b4cdf4765f7acf0f70247b0
+clone_at cvmimage-0.14.15                 https://github.com/tinfoilsh/cvmimage                         eaa503d742d1613c9fb6bbc19895d781e164f8a6
+clone_at cvmimage-0.14.17                 https://github.com/tinfoilsh/cvmimage                         1dd522d3c09f30585d0a577b9989309e4199c565
+clone_at cvmimage-0.14.19                 https://github.com/tinfoilsh/cvmimage                         58d570cca75ed207edfd9a2a56f6846dd80de2bf
 clone_at edk2                             https://github.com/tinfoilsh/edk2                             95e474dc3ec369b171db493e4a8323ec0864ad70
 clone_at encrypted-http-body-protocol     https://github.com/tinfoilsh/encrypted-http-body-protocol     6de58891fd9166508047ec3f88e5cc4796d9932b
 clone_at measure-image-action             https://github.com/tinfoilsh/measure-image-action             0cd3f814c8bf35428103efa136005cc17310747a
 clone_at confidential-websearch           https://github.com/tinfoilsh/confidential-websearch           9c500e4b90f46c6936c6633865fd76df9c99dc8f
 clone_at confidential-doc-upload          https://github.com/tinfoilsh/confidential-doc-upload          55da27b1ac0a6da3dd91313b07f015a970daaa42
+clone_at confidential-deepseek-v4-1-flash https://github.com/tinfoilsh/confidential-deepseek-v4-1-flash e86525bcefa2eded51b41d24fe242ad5b916e4e3
 
-echo "Done. Model enclave and modelwrap are added when the model is chosen."
+echo "Done. All in-path repos are pinned."

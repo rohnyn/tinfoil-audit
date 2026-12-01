@@ -34,6 +34,10 @@ model enclave. So the router is in the TCB and sees plaintext.
 Note: `main` is at `5edb882` / `v0.3.0-rc.8` and has flags the installed build
 lacks (`--transport`, `--config`, `--handshake`). Do not audit `main` as if it
 were what we run.
+
+Selected inference target: model `deepseek-v4-1-flash` served by
+`confidential-deepseek-v4-1-flash` `v0.0.10+b200`. Tool enclaves in scope.
+The path uses three CVM versions (see `components/cvm-image/README.md`).
 | `tinfoil-rs` | `v0.2.3` @ `2ff76e8` | local checkout at `/Users/james/AI/tinfoil-rs` |
 | Model under test | TBD | record model id + release tag/digest |
 | Enclave host | `/well-known/tinfoil-proxy` will name admitted set | TBD |

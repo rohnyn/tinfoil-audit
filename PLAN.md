@@ -55,19 +55,21 @@ check; we verify the evidence up to the vendor root, not the silicon itself.
 | Go verifier | `tinfoilsh/tinfoil-go` | `v0.16.2` `03e8fc13` | attestation, Sigstore, TLS pin, measurement, freshness |
 | Rust client | `tinfoilsh/tinfoil-rs` | `v0.2.3` `2ff76e8` | same checks, as an independent client |
 | Router enclave | `tinfoilsh/confidential-model-router` | `v0.0.180` `fe15741` | prompt decryption, routing map, downstream verification, billing/usage text, logging, egress |
-| Model enclave | `tinfoilsh/confidential-<model>` | TBD | config, container image, server code, weights pin, GPU config, logging |
-| Model weights | `tinfoilsh/modelwrap` volume | per config | dm-verity root, weight provenance |
+| Model enclave | `tinfoilsh/confidential-deepseek-v4-1-flash` | `v0.0.10+b200` `e86525bc` | config, image, server code, weights pin, GPU config, logging |
+| Model weights | `tinfoilsh/modelwrap` volume, pinned by the model config | per config | dm-verity root, weight provenance |
 | Tool enclaves | `tinfoilsh/confidential-websearch`, `tinfoilsh/confidential-doc-upload` | `v0.5.18` `9c500e4b`, `v0.0.40` `55da27b1` | query/doc content, external provider exits |
 | Transport | `tinfoilsh/encrypted-http-body-protocol` | `v0.4.1` `6de58891` | EHBP framing, per-chunk auth, replay, truncation |
-| CVM image | `tinfoilsh/cvmimage` | `platform-v0.1.15` `ba6affd` | kernel, initrd, rootfs, runtime policy, no shell, firewall, boot checks |
+| CVM image (router) | `tinfoilsh/cvmimage` | `v0.14.19` `58d570cc` | kernel, initrd, rootfs, runtime policy, no shell, firewall, boot checks |
+| CVM image (tools) | `tinfoilsh/cvmimage` | `v0.14.15` `eaa503d7` | same, for web search and document upload |
+| CVM image (model) | `tinfoilsh/cvmimage` | `v0.14.17` `1dd522d3` | same, for the deepseek enclave |
 | Firmware | `tinfoilsh/edk2` | `v0.0.5` `95e474dc` | OVMF measured, pinned build |
 | Build pipeline | `tinfoilsh/measure-image-action` + per-repo workflows | `v0.14.3` `0cd3f814` | config to measurement, explicit contents, Sigstore identity |
 | Hardware | AMD + NVIDIA (vendor roots) | n/a | SEV-SNP report, VCEK chain, GPU CC attestation chain |
 
-The model enclave row is filled once we pick the model. The router maps each
-model name to a repo; different models are different repos and releases with
-their own config, image, weights, and GPU settings. Some repos serve several
-models.
+The selected model is `deepseek-v4-1-flash`, served by
+`confidential-deepseek-v4-1-flash`. The router maps each model name to a repo;
+different models are different repos and releases with their own config, image,
+weights, and GPU settings. Some repos serve several models.
 
 Tool enclaves and their external exits are in scope. We verify them before
 enabling tools.

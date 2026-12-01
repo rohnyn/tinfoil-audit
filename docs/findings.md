@@ -16,5 +16,7 @@ Source review alone is marked "source review, untested."
 | F-008 | Medium | The audited `main` (v0.3.0-rc.8) is **not** what we run. Installed v0.2.9 lacks `--transport`, `--config`, `--handshake`, and uses `tinfoil-go v0.16.2` / EHBP v0.4.1 (main: v0.17.0-rc.11 / v0.6.0). Audit must target v0.2.9. | `go.mod` at `07dedede`; CLI `--help` | resolved scope, untested |
 | F-009 | Info (positive) | `/usr/local/bin/tinfoil-proxy` SHA-256 `6b526fe3…` **matches** the official v0.2.9 `tinfoil-proxy-darwin-arm64` in `SHA256SUMS`. Links the installed CLI to the release. | local `shasum`; release `SHA256SUMS` | verified |
 | F-010 | Open | The app-embedded universal binary (SHA-256 `7e9e0ee9…`) is not yet matched to a published artifact. Match it against `Tinfoil-Proxy-universal.zip` / `.dmg` from v0.2.9. | installed app | untested |
+| F-011 | Info | The path spans **three** CVM versions: router `0.14.19`, tools `0.14.15`, deepseek `0.14.17`. Each is a separate measured substrate. Auditing one does not cover another. | each repo's `tinfoil-config.yml` | pinned |
+| F-012 | Info | The deepseek config pins CVM `0.14.17`, 4 GPUs, a weights commitment (`mpk`), and an image digest for `ghcr.io/tinfoilsh/confidential-deepseek-v4-1-flash@sha256:b98ca8cc…`. This is the shape to review per model. | `repos/confidential-deepseek-v4-1-flash/tinfoil-config.yml` | source review |
 
 Add rows as Phases 2–7 run.
