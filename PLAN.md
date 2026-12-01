@@ -59,8 +59,8 @@ check; we verify the evidence up to the vendor root, not the silicon itself.
 | Model weights | `tinfoilsh/modelwrap` volume | per config | dm-verity root, weight provenance |
 | Transport | `tinfoilsh/encrypted-http-body-protocol` | `v0.4.1` `6de58891` | EHBP framing, per-chunk auth, replay, truncation |
 | CVM image | `tinfoilsh/cvmimage` | `platform-v0.1.15` `ba6affd` | kernel, initrd, rootfs, runtime policy, no shell, firewall, boot checks |
-| Firmware | `tinfoilsh/edk2` | `v0.0.5` `c3c54b74` | OVMF measured, pinned build |
-| Build pipeline | `tinfoilsh/measure-image-action` + per-repo workflows | `v0.14.3` | config to measurement, explicit contents, Sigstore identity |
+| Firmware | `tinfoilsh/edk2` | `v0.0.5` `95e474dc` | OVMF measured, pinned build |
+| Build pipeline | `tinfoilsh/measure-image-action` + per-repo workflows | `v0.14.3` `0cd3f814` | config to measurement, explicit contents, Sigstore identity |
 | Hardware | AMD + NVIDIA (vendor roots) | n/a | SEV-SNP report, VCEK chain, GPU CC attestation chain |
 
 The model enclave row is filled once we pick the model. The CVM ref is

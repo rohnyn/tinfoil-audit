@@ -1,7 +1,7 @@
 # Build and supply chain
 
 - Repo: `tinfoilsh/measure-image-action`
-- Pinned: `v0.14.3` (resolve to SHA during audit)
+- Pinned: `v0.14.3` @ `0cd3f814c8bf35428103efa136005cc17310747a`
 - Plus the release workflows in each component repo.
 
 ## Role

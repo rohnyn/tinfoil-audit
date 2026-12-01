@@ -1,7 +1,7 @@
 # Firmware (OVMF / edk2)
 
 - Repo: `tinfoilsh/edk2`
-- Pinned: `v0.0.5` @ `c3c54b74c71a7ea068eb488a4a5383cd77fc870d`
+- Pinned: `v0.0.5` @ `95e474dc3ec369b171db493e4a8323ec0864ad70`
 - Role: first code to run in the confidential VM. Measured into the report.
 
 ## Source audit checklist
