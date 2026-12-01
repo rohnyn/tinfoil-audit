@@ -57,17 +57,20 @@ check; we verify the evidence up to the vendor root, not the silicon itself.
 | Router enclave | `tinfoilsh/confidential-model-router` | `v0.0.180` `fe15741` | prompt decryption, routing map, downstream verification, billing/usage text, logging, egress |
 | Model enclave | `tinfoilsh/confidential-<model>` | TBD | config, container image, server code, weights pin, GPU config, logging |
 | Model weights | `tinfoilsh/modelwrap` volume | per config | dm-verity root, weight provenance |
+| Tool enclaves | `tinfoilsh/confidential-websearch`, `tinfoilsh/confidential-doc-upload` | `v0.5.18` `9c500e4b`, `v0.0.40` `55da27b1` | query/doc content, external provider exits |
 | Transport | `tinfoilsh/encrypted-http-body-protocol` | `v0.4.1` `6de58891` | EHBP framing, per-chunk auth, replay, truncation |
 | CVM image | `tinfoilsh/cvmimage` | `platform-v0.1.15` `ba6affd` | kernel, initrd, rootfs, runtime policy, no shell, firewall, boot checks |
 | Firmware | `tinfoilsh/edk2` | `v0.0.5` `95e474dc` | OVMF measured, pinned build |
 | Build pipeline | `tinfoilsh/measure-image-action` + per-repo workflows | `v0.14.3` `0cd3f814` | config to measurement, explicit contents, Sigstore identity |
 | Hardware | AMD + NVIDIA (vendor roots) | n/a | SEV-SNP report, VCEK chain, GPU CC attestation chain |
 
-The model enclave row is filled once we pick the model. The CVM ref is
-confirmed against the config the router and model releases pin.
+The model enclave row is filled once we pick the model. The router maps each
+model name to a repo; different models are different repos and releases with
+their own config, image, weights, and GPU settings. Some repos serve several
+models.
 
-Tool and service exits (web search, document tools) are out of scope unless we
-enable them. If we do, they become additional rows.
+Tool enclaves and their external exits are in scope. We verify them before
+enabling tools.
 
 ## 4. Ground rules
 
@@ -211,10 +214,13 @@ Priority order:
    plaintext, so it gets the most attention.
 5. **Model enclave**: config, container image, server code, request logging,
    weight verification, GPU config.
-6. **CVM image and firmware**: kernel, initrd, rootfs, runtime policy, no
+6. **Tool enclaves** (`confidential-websearch`, `confidential-doc-upload`):
+   query and document handling, the external provider exit (Exa, context.dev),
+   ZDR claims, and what is masked before it leaves.
+7. **CVM image and firmware**: kernel, initrd, rootfs, runtime policy, no
    shell, no operator access, firewall, boot-time config and weight checks.
-7. **Transport** (EHBP): framing, chunk auth, replay, truncation.
-8. **Build pipeline**: config to measurement, explicit contents, Sigstore
+8. **Transport** (EHBP): framing, chunk auth, replay, truncation.
+9. **Build pipeline**: config to measurement, explicit contents, Sigstore
    identity, mutable references, artifact substitution.
 
 Deliverable: `components/<hop>/README.md` for each, with findings.
@@ -257,6 +263,9 @@ Gate: every case fails closed at the right layer, or becomes a finding.
 
 - Canary strings: send unique values, watch what appears client-side, in proxy
   logs, and on the wire.
+- If tools are enabled: capture the web search exit to Exa and the document
+  upload path. Confirm only the intended query or document leaves, with no
+  account identity.
 - Confirm no plaintext persistence, prompt cache in memory only.
 - Confirm GPU CC mode and the measured config's stance on GPU links.
 - Confirm the access limits: no shell, no operator path, ephemeral disk.

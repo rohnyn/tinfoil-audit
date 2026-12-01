@@ -22,6 +22,8 @@ does not equal the pinned commit.
 | edk2 | `95e474dc3ec369b171db493e4a8323ec0864ad70` | `v0.0.5` |
 | encrypted-http-body-protocol | `6de58891fd9166508047ec3f88e5cc4796d9932b` | `v0.4.1` |
 | measure-image-action | `0cd3f814c8bf35428103efa136005cc17310747a` | `v0.14.3` |
+| confidential-websearch | `9c500e4b90f46c6936c6633865fd76df9c99dc8f` | `v0.5.18` |
+| confidential-doc-upload | `55da27b1ac0a6da3dd91313b07f015a970daaa42` | `v0.0.40` |
 
 Note: the edk2 tag ref points at an annotated tag object (`c3c54b74`); the
 commit is `95e474dc`. The script pins the commit.
@@ -38,5 +40,6 @@ done
 
 ## Open
 
-- Model enclave repo and tag: chosen in Phase 0.
+- Model enclave repo and tag: chosen in Phase 0, once we pick the model.
 - CVM ref: confirm against the config the router/model releases pin.
+- Tool enclaves are now cloned and in scope. Only called if we enable tools.

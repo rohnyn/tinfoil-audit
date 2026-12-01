@@ -1,8 +1,21 @@
 # Model enclave
 
-- Repo: TBD (`tinfoilsh/confidential-<model>`), chosen in Phase 0
+- Repo: one per model; selected from the router's `config.yml`
 - Pinned: release tag/digest TBD
 - Role: runs the model server and weights. Sees the prompt.
+
+The router maps each model name to a repo. Different models are different repos
+and releases, each with its own config, image, weights, and GPU settings. Some
+repos serve several models. Auditing one model does not cover another.
+
+Examples from `repos/confidential-model-router/config.yml`:
+
+| Model id | Repo |
+| - | - |
+| `gpt-oss-120b` | `confidential-gpt-oss-120b` |
+| `glm-5-3` | `confidential-glm5-3-nvfp4` |
+| `deepseek-v4-1-flash` | `confidential-deepseek-v4-1-flash` |
+| `nomic-embed-text` | `confidential-small-models` |
 
 ## What it sees
 

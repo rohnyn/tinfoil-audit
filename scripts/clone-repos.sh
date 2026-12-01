@@ -34,5 +34,7 @@ clone_at cvmimage                         https://github.com/tinfoilsh/cvmimage 
 clone_at edk2                             https://github.com/tinfoilsh/edk2                             95e474dc3ec369b171db493e4a8323ec0864ad70
 clone_at encrypted-http-body-protocol     https://github.com/tinfoilsh/encrypted-http-body-protocol     6de58891fd9166508047ec3f88e5cc4796d9932b
 clone_at measure-image-action             https://github.com/tinfoilsh/measure-image-action             0cd3f814c8bf35428103efa136005cc17310747a
+clone_at confidential-websearch           https://github.com/tinfoilsh/confidential-websearch           9c500e4b90f46c6936c6633865fd76df9c99dc8f
+clone_at confidential-doc-upload          https://github.com/tinfoilsh/confidential-doc-upload          55da27b1ac0a6da3dd91313b07f015a970daaa42
 
 echo "Done. Model enclave and modelwrap are added when the model is chosen."
