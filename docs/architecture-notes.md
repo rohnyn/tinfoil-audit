@@ -25,10 +25,15 @@ model enclave. So the router is in the TCB and sees plaintext.
 
 | Component | Version / id | Notes |
 | - | - | - |
-| Mac proxy app | installed version: TBD | Electron app in `tinfoil-proxy/app`, runs the Go binary |
-| `tinfoil-proxy` source | `main` @ `5edb8823fdf4830478b487d7e4965cf531eb529e`, tag `v0.3.0-rc.8` | 2026-11-24 |
-| `tinfoil-go` (verifier) | `v0.17.0-rc.11` | V3 verifier: exposes `Config()`, `CodeTag()`, `CodeDigest()`, `FreshnessExpiresAt()` |
-| EHBP lib | `v0.6.0` | used only in `--transport ehbp` |
+| Mac proxy app | **v0.2.9**, commit `07dedede9e0b3529bc58b184e0f996ef3a8d937d` | latest stable release, 2026-10-27; Electron app in `tinfoil-proxy/app` |
+| `tinfoil-proxy` source | tag `v0.2.9` @ `07dedede` | this is what to audit, **not** `main` |
+| `tinfoil-go` (verifier) | `v0.16.2` | verifier used by the installed proxy |
+| EHBP lib | `v0.4.1` | installed proxy |
+| Go toolchain | `go1.27.3` | from embedded build info |
+
+Note: `main` is at `5edb882` / `v0.3.0-rc.8` and has flags the installed build
+lacks (`--transport`, `--config`, `--handshake`). Do not audit `main` as if it
+were what we run.
 | `tinfoil-rs` | `v0.2.3` @ `2ff76e8` | local checkout at `/Users/james/AI/tinfoil-rs` |
 | Model under test | TBD | record model id + release tag/digest |
 | Enclave host | `/well-known/tinfoil-proxy` will name admitted set | TBD |
@@ -58,8 +63,8 @@ Phase 1 task: capture the real list from the running app and compare.
 
 ## Open questions
 
-- Does the Mac app run the same pinned source version we audited, or a different
-  build? Record the installed app version and its embedded binary hash.
+- ~~Does the Mac app run the same pinned source version we audited?~~ Resolved:
+  v0.2.9 @ `07dedede`, verifier `tinfoil-go v0.16.2`.
 - Does the proxy use the attestation bundle proxy (one-shot) or individual
   proxies? Which does `tinfoil-go` call?
 - What exactly does `/verification-document` prove, and can a local process

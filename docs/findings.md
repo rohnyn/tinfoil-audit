@@ -12,6 +12,9 @@ Source review alone is marked "source review, untested."
 | F-004 | Info | Default transport pins TLS to the attested key. `--transport ehbp` seals only bodies; headers including the API key are visible to an interceptor. Bodyless requests/responses are not sealed. | `README.md`, `sealed_response_guard.go` | source review |
 | F-005 | Info | Local client-to-proxy hop is plain HTTP with no auth. Default bind is loopback. Non-loopback bind prints a warning but is allowed. | `main.go` | source review |
 | F-006 | Open | `/verification-document` is served by the local proxy. Need to confirm it reflects live verified state and cannot be faked by another local process. | `proxy.go`, `verification_summary.go` | untested |
-| F-007 | Open | Which build is the installed Mac app? Need version + embedded binary hash to anchor the audit to what we actually run. | installed app | untested |
+| F-007 | Info | Installed Mac app is **v0.2.9** @ `07dedede9e0b3529bc58b184e0f996ef3a8d937d`, released 2026-10-27. Both the app-embedded binary and `/usr/local/bin/tinfoil-proxy` report `v0.2.9` and `vcs.revision=07dedede…`. | `strings` build info; GitHub tag | resolved |
+| F-008 | Medium | The audited `main` (v0.3.0-rc.8) is **not** what we run. Installed v0.2.9 lacks `--transport`, `--config`, `--handshake`, and uses `tinfoil-go v0.16.2` / EHBP v0.4.1 (main: v0.17.0-rc.11 / v0.6.0). Audit must target v0.2.9. | `go.mod` at `07dedede`; CLI `--help` | resolved scope, untested |
+| F-009 | Info (positive) | `/usr/local/bin/tinfoil-proxy` SHA-256 `6b526fe3…` **matches** the official v0.2.9 `tinfoil-proxy-darwin-arm64` in `SHA256SUMS`. Links the installed CLI to the release. | local `shasum`; release `SHA256SUMS` | verified |
+| F-010 | Open | The app-embedded universal binary (SHA-256 `7e9e0ee9…`) is not yet matched to a published artifact. Match it against `Tinfoil-Proxy-universal.zip` / `.dmg` from v0.2.9. | installed app | untested |
 
 Add rows as Phases 2–7 run.

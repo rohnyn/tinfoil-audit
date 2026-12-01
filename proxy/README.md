@@ -1,7 +1,20 @@
 # Mac Tinfoil Proxy app
 
-Source: `tinfoilsh/tinfoil-proxy`, Apache-2.0, `main` @
-`5edb8823fdf4830478b487d7e4965cf531eb529e` (tag `v0.3.0-rc.8`, 2026-11-24).
+Source: `tinfoilsh/tinfoil-proxy`, Apache-2.0, tag `v0.2.9` @
+`07dedede9e0b3529bc58b184e0f996ef3a8d937d` (published 2026-10-27). This is the
+latest stable and what is installed. `main` is `v0.3.0-rc.8` and differs.
+
+## Installed artifacts
+
+| Artifact | Version / hash | Match |
+| - | - | - |
+| `/Applications/Tinfoil Proxy.app` | `0.2.9`, bundle `sh.tinfoil.proxy` | signed by Tinfoil, Inc (`8KSH668LZT`) |
+| app-embedded binary (universal) | `v0.2.9`, rev `07dedede`, sha256 `7e9e0ee9…` | not yet matched to a published asset (F-010) |
+| `/usr/local/bin/tinfoil-proxy` (arm64) | `v0.2.9`, rev `07dedede`, sha256 `6b526fe3…` | matches v0.2.9 `darwin-arm64` in `SHA256SUMS` (F-009) |
+
+Verifier: `tinfoil-go v0.16.2`. EHBP: `v0.4.1`. Toolchain: `go1.27.3`.
+The installed CLI has no `--version` flag; version is read from embedded build
+info (`vcs.revision`).
 
 It is two pieces:
 
