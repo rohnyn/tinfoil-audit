@@ -10,8 +10,9 @@ Each enclave pins its own CVM version in `tinfoil-config.yml`. We have three:
 | Hop | Version | Commit |
 | - | - | - |
 | Router | `v0.14.19` | `58d570cca75ed207edfd9a2a56f6846dd80de2bf` |
-| Web search / doc upload | `v0.14.15` | `eaa503d742d1613c9fb6bbc19895d781e164f8a6` |
+| Web search / doc upload / PII filter | `v0.14.15` | `eaa503d742d1613c9fb6bbc19895d781e164f8a6` |
 | Deepseek model | `v0.14.17` | `1dd522d3c09f30585d0a577b9989309e4199c565` |
+| Safeguard model | `v0.11.0` | `a4dbce07f5b0efbee1df678026db538eba66a613` |
 
 These are different measured substrates. A check on one does not cover another.
 

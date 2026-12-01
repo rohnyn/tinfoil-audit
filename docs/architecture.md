@@ -37,7 +37,7 @@ were what we run.
 
 Selected inference target: model `deepseek-v4-1-flash` served by
 `confidential-deepseek-v4-1-flash` `v0.0.10+b200`. Tool enclaves in scope.
-The path uses three CVM versions (see `components/cvm-image/README.md`).
+The path uses four CVM versions (see `components/cvm-image/README.md`).
 | `tinfoil-rs` | `v0.2.3` @ `2ff76e8` | local checkout at `/Users/james/AI/tinfoil-rs` |
 | Model under test | TBD | record model id + release tag/digest |
 | Enclave host | `/well-known/tinfoil-proxy` will name admitted set | TBD |

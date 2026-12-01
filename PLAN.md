@@ -58,10 +58,13 @@ check; we verify the evidence up to the vendor root, not the silicon itself.
 | Model enclave | `tinfoilsh/confidential-deepseek-v4-1-flash` | `v0.0.10+b200` `e86525bc` | config, image, server code, weights pin, GPU config, logging |
 | Model weights | `tinfoilsh/modelwrap` volume, pinned by the model config | per config | dm-verity root, weight provenance |
 | Tool enclaves | `tinfoilsh/confidential-websearch`, `tinfoilsh/confidential-doc-upload` | `v0.5.18` `9c500e4b`, `v0.0.40` `55da27b1` | query/doc content, external provider exits |
+| PII filter (web search) | `tinfoilsh/confidential-pii-cpu` | `v0.4.0` `05ca0ee1` | redacts outgoing query before it reaches Exa; fail-closed on error |
+| Safeguard model (web search) | `tinfoilsh/confidential-gpt-oss-safeguard-120b` | `v0.0.10` `37329e0b` | prompt-injection checks on fetched pages |
 | Transport | `tinfoilsh/encrypted-http-body-protocol` | `v0.4.1` `6de58891` | EHBP framing, per-chunk auth, replay, truncation |
 | CVM image (router) | `tinfoilsh/cvmimage` | `v0.14.19` `58d570cc` | kernel, initrd, rootfs, runtime policy, no shell, firewall, boot checks |
-| CVM image (tools) | `tinfoilsh/cvmimage` | `v0.14.15` `eaa503d7` | same, for web search and document upload |
+| CVM image (tools) | `tinfoilsh/cvmimage` | `v0.14.15` `eaa503d7` | same, for web search, doc upload, and PII filter |
 | CVM image (model) | `tinfoilsh/cvmimage` | `v0.14.17` `1dd522d3` | same, for the deepseek enclave |
+| CVM image (safeguard) | `tinfoilsh/cvmimage` | `v0.11.0` `a4dbce07` | same, for the safeguard model |
 | Firmware | `tinfoilsh/edk2` | `v0.0.5` `95e474dc` | OVMF measured, pinned build |
 | Build pipeline | `tinfoilsh/measure-image-action` + per-repo workflows | `v0.14.3` `0cd3f814` | config to measurement, explicit contents, Sigstore identity |
 | Hardware | AMD + NVIDIA (vendor roots) | n/a | SEV-SNP report, VCEK chain, GPU CC attestation chain |
