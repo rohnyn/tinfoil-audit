@@ -1,6 +1,6 @@
 # Tinfoil Audit — Inference API Holistic Verification
 
-Status: active. Phase 0 in progress.
+Status: plan complete, repo initialized. No audit phases started.
 Owner: James
 Started: 2026-12-01
 
@@ -144,7 +144,7 @@ reproducible from pinned SHAs, and raw captures are large and may be sensitive.
 
 ## 7. Phases
 
-### Phase 0 — Setup, target pinning, clones (in progress)
+### Phase 0 — Setup, target pinning, clones (setup done)
 
 - Create repo, `.gitignore`, `repos/`, `artifacts/`.
 - Record the exact target: model id, release tag/digest, client versions, date.
