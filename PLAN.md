@@ -1,8 +1,8 @@
 # Tinfoil Audit — Inference API Holistic Verification
 
-Status: DRAFT for review. Nothing has been executed yet.
+Status: active. Phase 0 in progress.
 Owner: James
-Created: 2026-12-01
+Started: 2026-12-01
 
 ## 1. Purpose
 
@@ -10,21 +10,25 @@ Decide, on evidence we produce ourselves, whether Tinfoil's inference API is
 safe for sensitive, highly confidential tasks.
 
 This is a one-time, deep, "kick the tires" exercise. We are not building a
-repeatable onboarding or upgrade process for clients. We want to know how the
-architecture really behaves, where it can fail, and what we are trusting.
+repeatable onboarding or upgrade process. We want to know how the architecture
+really behaves, where it can fail, and what we are trusting.
 
-We verify the whole path, not just one SDK:
+We verify the whole path, from our machine to the hardware chip:
 
-- the Mac Tinfoil Proxy app (what we actually run),
-- our Rust client (`tinfoil-rs`),
-- the inference API itself (`inference.tinfoil.sh` and the model enclaves
-  behind it),
-- and the raw cryptographic evidence, checked without relying on their code.
+```
+Mac proxy app -> local Go proxy -> Go verifier
+  -> TLS pinned connection -> router enclave (confidential-model-router)
+  -> verified hop -> model enclave -> model server -> model weights
+  -> GPU (confidential computing) -> CPU (AMD SEV-SNP)
+```
+
+At each hop we ask the same questions: what code runs here, who measured it,
+what does it see, and what does it send out.
 
 ## 2. What "independent" means here
 
-We do not take their SDK's word for anything. We fetch the raw material and
-check it ourselves:
+We do not take their SDK's word for anything. We fetch raw material and check
+it ourselves:
 
 - the enclave attestation document,
 - the AMD SEV-SNP report and certificate chain,
@@ -32,161 +36,207 @@ check it ourselves:
 - the Sigstore bundle and Rekor entry,
 - the release metadata.
 
-We then compare our result to what the Rust client and the proxy app conclude.
-If all three agree, that is strong evidence. If they disagree, that is a
-finding.
+We then compare our result to what the Go verifier, the Mac app, and the Rust
+client conclude. If all agree, that is strong evidence. If they disagree, that
+is a finding.
 
-We also read their source as a cross-check, not as the authority. Their code can
-tell us what to test; it cannot be the proof.
+We also read every hop's source. Their code tells us what to test; it is not
+the proof.
 
-## 3. Components under test
+## 3. Everything we must verify
 
-| Component | What it is | Why it matters |
-| - | - | - |
-| Mac Tinfoil Proxy app | Our actual client. Local app that forwards inference traffic through a verified connection. | It holds our API key and is the last hop we control. Its verification, fail-closed behavior, updates, and logging are in scope. |
-| `inference.tinfoil.sh` | The confidential model router enclave. | The client verifies this enclave directly. It decrypts request bodies, then re-verifies and forwards to model enclaves. It is in the trusted computing base. |
-| Model enclaves | Per-model enclaves behind the router. | They see the plaintext prompt. The client does not verify them directly; the router does. We check that chain. |
-| `tinfoil-rs` | Our Rust client. | We may use it, or use it only as a cross-check. Its verifier logic is in scope. |
-| `cvmimage` | The shared confidential VM image. | Kernel, initrd, runtime, and policy for every enclave. It is the substrate TCB. |
-| Release + build pipeline | GitHub Actions, Sigstore, `tinfoil-config.yml`. | Connects source to the measurement the enclave attests to. |
+Each row is a hop in the path. Hardware silicon is the end of the chain we can
+check; we verify the evidence up to the vendor root, not the silicon itself.
+
+| Hop | Repository | Pinned ref | We verify |
+| - | - | - | - |
+| Mac app (UI) | `tinfoilsh/tinfoil-proxy` `app/` | `v0.2.9` `07dedede` | updater, key handling, IPC, what it displays, logging, auto-update |
+| Local Go proxy | `tinfoilsh/tinfoil-proxy` | `v0.2.9` `07dedede` | request handling, host checks, pinning, verification summary, fail-closed |
+| Go verifier | `tinfoilsh/tinfoil-go` | `v0.16.2` `03e8fc13` | attestation, Sigstore, TLS pin, measurement, freshness |
+| Rust client | `tinfoilsh/tinfoil-rs` | `v0.2.3` `2ff76e8` | same checks, as an independent client |
+| Router enclave | `tinfoilsh/confidential-model-router` | `v0.0.180` `fe15741` | prompt decryption, routing map, downstream verification, billing/usage text, logging, egress |
+| Model enclave | `tinfoilsh/confidential-<model>` | TBD | config, container image, server code, weights pin, GPU config, logging |
+| Model weights | `tinfoilsh/modelwrap` volume | per config | dm-verity root, weight provenance |
+| Transport | `tinfoilsh/encrypted-http-body-protocol` | `v0.4.1` `6de58891` | EHBP framing, per-chunk auth, replay, truncation |
+| CVM image | `tinfoilsh/cvmimage` | `platform-v0.1.15` `ba6affd` | kernel, initrd, rootfs, runtime policy, no shell, firewall, boot checks |
+| Firmware | `tinfoilsh/edk2` | `v0.0.5` `c3c54b74` | OVMF measured, pinned build |
+| Build pipeline | `tinfoilsh/measure-image-action` + per-repo workflows | `v0.14.3` | config to measurement, explicit contents, Sigstore identity |
+| Hardware | AMD + NVIDIA (vendor roots) | n/a | SEV-SNP report, VCEK chain, GPU CC attestation chain |
+
+The model enclave row is filled once we pick the model. The CVM ref is
+confirmed against the config the router and model releases pin.
+
+Tool and service exits (web search, document tools) are out of scope unless we
+enable them. If we do, they become additional rows.
 
 ## 4. Ground rules
 
-- **Network allowlist.** Only `*.tinfoil.sh` and `github.com/tinfoilsh/*`
-  unless explicitly approved. See open questions on AMD and Sigstore roots.
-- **No third-party audits.** We do not rely on or search for other people's
-  assessments. We produce our own.
-- **Evidence discipline.** Every claim links to a raw artifact plus the check
-  we ran on it. Raw artifacts go in a gitignored `tmp/` folder. Only notes and
-  hashes get committed.
-- **Fail loud.** A test that can't distinguish pass from fail is a failed test.
-- **Assume compromise for tests.** We try to make verification fail. Success
-  means it failed correctly and at the right layer.
+- **Network allowlist.** `*.tinfoil.sh`; `github.com/tinfoilsh/*` plus
+  `api.github.com` and `raw.githubusercontent.com` for those repos. Approved
+  upstream trust sources: `kdsintf.amd.com`,
+  `tuf-repo-cdn.sigstore.dev` / `github.com/sigstore/root-signing`, and
+  optional `rekor.sigstore.dev`. Anything else needs a yes first.
+- **No third-party audits.** We produce our own. We do not rely on or search
+  for other people's assessments.
+- **Evidence discipline.** Every claim links a raw artifact to the check we ran
+  and its result. Raw artifacts stay in `artifacts/` (gitignored). Only notes
+  and hashes are committed.
+- **Retraceable.** Every step is a script or a copy-paste command with pinned
+  inputs. A follower should get the same hashes.
+- **Fail loud.** A test that can't tell pass from fail is a failed test.
+- **Assume compromise for tests.** Success means it failed at the right layer.
 
-## 5. Repo layout
+## 5. Retraceability (for a later writeup)
+
+Every `evidence/` entry has the same shape:
+
+1. Goal.
+2. Inputs: URL, commit SHA, artifact SHA-256.
+3. Exact commands, or a script path.
+4. Raw output and its SHA-256.
+5. What we concluded, and which finding IDs it supports.
+
+Supporting rules:
+
+- Pin by commit SHA, never by mutable tag or branch.
+- Clones live in `repos/` (gitignored), created by `scripts/clone-repos.sh`.
+- Scripts print the commit and hashes they use.
+- Prefer a script over a manual step so anyone can rerun it.
+- Committed files never contain raw secrets or large blobs.
+
+## 6. Repo layout
 
 ```
 tinfoil-audit/
-  README.md                 # what this is, scope, rules
-  PLAN.md                   # this plan
+  README.md
+  PLAN.md
   docs/
-    architecture-notes.md   # data path, trust edges, component map
-    threat-model.md         # adversaries, what each can/can't do
-    findings.md             # running findings log, severity ranked
-    decision.md             # final verdict and residual risks
-  verify/
-    README.md               # our own verifier design
-    (code added during Phase 2)
-  proxy/
-    README.md               # Mac proxy app notes, captures, tests
-  evidence-notes/           # committed summaries + hashes only
-  tmp/                      # gitignored raw artifacts (replaces /tmp)
-  .gitignore                # tmp/, certs, bundles, dumps
+    architecture.md        # path map and trust edges
+    threat-model.md        # adversaries, scope, our additions
+    findings.md            # running findings log
+    decision.md            # final verdict and residual risks
+  components/              # one folder per hop in the path
+    README.md              # index of hops
+    mac-proxy-app/
+    tinfoil-go-verifier/
+    tinfoil-rs-client/
+    model-router/
+    model-enclave/
+    cvm-image/
+    firmware/
+    transport-ehbp/
+    build-supply-chain/
+    hardware/
+  raw-verifier/            # our own from-scratch evidence checks
+  evidence/                # committed, retraceable notes and hashes
+  scripts/                 # reproducible clone and check scripts
+  repos/                   # gitignored: pinned source clones
+  artifacts/               # gitignored: raw captures, certs, bundles
 ```
 
-## 6. Phases
+`repos/` and `artifacts/` are gitignored on purpose: source clones are
+reproducible from pinned SHAs, and raw captures are large and may be sensitive.
 
-### Phase 0 — Setup and target pinning (half day)
+## 7. Phases
 
-- Create repo, `.gitignore`, `tmp/`.
-- Record the exact target: model id, release tag and/or digest, Rust client
-  version, Mac proxy app version, date.
-- Write the network allowlist into `README.md`.
-- Define the evidence naming scheme: `tmp/<utc>-<host>-<artifact>`.
+### Phase 0 — Setup, target pinning, clones (in progress)
 
-Deliverable: repo scaffold, target recorded.
+- Create repo, `.gitignore`, `repos/`, `artifacts/`.
+- Record the exact target: model id, release tag/digest, client versions, date.
+- Clone every in-path repo at a pinned commit with `scripts/clone-repos.sh`.
+- Verify the installed app and CLI hashes against the release artifacts.
 
-Gate: we know exactly what we are testing.
+Deliverable: repo scaffold, pinned clones, installed-app evidence note.
 
-### Phase 1 — Map the path and the trust edges (half day)
+Gate: every hop has a named repo and commit.
 
-- Draw the inference data path end to end: proxy app -> router enclave -> model
-  enclave, plus any usage/billing egress.
-- For each hop, record what plaintext that hop can see.
-- List every trust edge and the evidence that supports it.
-- Enumerate all network destinations each client touches. Compare to the spec's
-  "closed set" claim.
+### Phase 1 — Map the path and network destinations (half day)
 
-Deliverable: `docs/architecture-notes.md`, `docs/threat-model.md`.
+- Draw the data path end to end with the components above.
+- Record what plaintext each hop can see.
+- List every trust edge and its evidence.
+- Capture the real destinations the app and clients contact, and compare to the
+  spec's "closed set" claim.
+
+Deliverable: updated `docs/architecture.md`, capture note in `evidence/`.
 
 Gate: we can point at every place plaintext exists and every trust assumption.
 
 ### Phase 2 — Raw verification, no Tinfoil SDK (2–3 days)
 
-Build our own verifier and run it against the live inference endpoint.
+Build `raw-verifier/` and run it against the live inference endpoint.
 
-Attestation (hardware):
-1. Fetch `/.well-known/tinfoil-attestation` from the enclave.
-2. Gunzip and parse the SEV-SNP report by field offsets. Assert each field.
-3. Check guest policy: debug off, migration off, VMPL 0, no provisional
-   firmware, minimum TCB.
-4. Fetch VCEK for the report's `chip_id`, verify report signature, then VCEK ->
-   ASK -> ARK chain, with the ARK pinned by SPKI hash.
-5. Extract `report_data`: bytes 0–31 = TLS key hash, 32–63 = HPKE key.
+Hardware:
+1. Fetch `/.well-known/tinfoil-attestation`.
+2. Gunzip and parse the SEV-SNP report by field offsets; assert each field.
+3. Guest policy: debug off, migration off, VMPL 0, no provisional firmware,
+   minimum TCB.
+4. Fetch VCEK for `chip_id` from AMD KDS directly. Verify report signature,
+   then VCEK -> ASK -> ARK, ARK pinned by SPKI hash.
+5. `report_data[0..32]` = TLS key hash; `[32..64]` = HPKE key.
 
-Transport binding:
-6. Open TLS to the host with OpenSSL. Get the leaf cert. Hash its SPKI. Compare
-   to `report_data[0..32]`.
-7. Decode `.hatt.` SANs. Compare to `sha256(format + body)` of the exact
-   attestation JSON we fetched.
+Transport:
+6. Open TLS with OpenSSL. Hash the leaf cert SPKI. Compare to `report_data[0..32]`.
+7. Decode `.hatt.` SANs. Compare to `sha256(format + body)` of the exact JSON.
 
 Supply chain:
-8. Read the release tag and digest straight from GitHub.
+8. Read release tag and digest from GitHub directly.
 9. Fetch the Sigstore bundle from GitHub.
-10. Verify DSSE signature, GitHub Actions identity (repo + tag + workflow),
-    Rekor inclusion, Fulcio chain, and trust root.
-11. Compare the signed measurement to the enclave measurement from step 3.
+10. Verify DSSE signature, GitHub Actions identity, Rekor inclusion, Fulcio
+    chain, trusted root.
+11. Compare signed measurement to the enclave measurement.
 
-Deliverable: `verify/` tool, plus a result sheet showing each check pass/fail
-with the raw values.
+Deliverable: verifier code, result sheet with pass/fail and raw values.
 
-Gate: every check passes, and we can explain why each check cannot be faked by
-the network, a proxy, or Tinfoil's control plane.
+Gate: every check passes, and we can explain why the network, a proxy, or
+Tinfoil's control plane cannot fake it.
 
-### Phase 3 — Cross-check the three implementations (1–2 days)
+### Phase 3 — Source audit of every hop (4–6 days)
 
-- Run the Rust client. Capture `ground_truth` and the verification document.
-- Observe what the Mac proxy app reports and does.
+Read the pinned source for each component. For each, answer: what code runs,
+what does it see, what does it send out, and does it fail closed.
+
+Priority order:
+
+1. **Go verifier** (`tinfoil-go` v0.16.2): the checks that gate our data.
+   Confirm no skip, no fallback to unverified, no TOCTOU between verify and
+   connect. Cross-read `tinfoil-rs`.
+2. **Local proxy** (v0.2.9): host checks, redirects, pinning, headers, logging,
+   verification summary, fail-closed on verify error.
+3. **Mac app** (v0.2.9 `app/`): updater, key handling, IPC, what it shows,
+   auto-update trust chain, any telemetry.
+4. **Router** (`confidential-model-router` v0.0.180): prompt decryption, the
+   compiled model-to-repo map, downstream attestation checks, billing/usage
+   record construction, logging, and every egress. This is the hop that sees
+   plaintext, so it gets the most attention.
+5. **Model enclave**: config, container image, server code, request logging,
+   weight verification, GPU config.
+6. **CVM image and firmware**: kernel, initrd, rootfs, runtime policy, no
+   shell, no operator access, firewall, boot-time config and weight checks.
+7. **Transport** (EHBP): framing, chunk auth, replay, truncation.
+8. **Build pipeline**: config to measurement, explicit contents, Sigstore
+   identity, mutable references, artifact substitution.
+
+Deliverable: `components/<hop>/README.md` for each, with findings.
+
+Gate: every protective claim maps to code we read or a test we ran.
+
+### Phase 4 — Cross-check the implementations (1–2 days)
+
+- Run the Rust client and capture `ground_truth`.
+- Observe the Mac app's verification document.
 - Compare all three to our raw result.
-- Read the Rust verifier and the proxy verifier for logic gaps; confirm each
-  check has a negative test.
-- Cross-read the Go/JS verifier source for logic differences.
+- List every divergence and resolve it.
 
-Deliverable: comparison table, list of divergences.
+Gate: no unexplained divergence between raw, Go, Rust, and app results.
 
-Gate: no unexplained divergence between raw, Rust, and proxy results.
+### Phase 5 — Runtime chain and fault injection (2–3 days)
 
-### Phase 4 — Mac proxy app audit (2 days)
-
-- Locate source repo. Review verification flow, fail-closed behavior, update
-  mechanism, key handling, logging, and what it sends in headers.
-- Network capture on the Mac: list every destination and payload shape.
-- Test bad paths: wrong host, missing attestation, stale attestation, bad
-  measurement. Confirm it refuses to send the request.
-- Confirm whether EHBP is on, and what the proxy can see.
-- Check the updater: signature, trust root, rollback protection.
-
-Deliverable: `proxy/README.md` with findings and captures.
-
-Gate: we know exactly what the proxy app verifies and what it leaks.
-
-### Phase 5 — Router chain and model enclaves (2 days)
-
-- Verify the router release, read its compiled model-to-repo map.
-- Over a verified connection, fetch `.well-known/tinfoil-proxy`. Confirm the
-  admitted set, releases, measurements, TLS keys, and errors.
-- Independently verify one model release offline from its public release
-  artifacts.
-- Confirm the router re-verifies on key change and stops routing on expiry.
-
-Deliverable: chain evidence sheet.
-
-Gate: we can show the router only forwards to enclaves that match a pinned
-release, and we can name the release for the model that served us.
-
-### Phase 6 — Fault injection (2–3 days)
-
-Run each case and record the result and the layer that caught it.
+- Verify the router. Read `.well-known/tinfoil-proxy` over the verified
+  connection. Confirm the admitted model set, releases, measurements, keys,
+  and errors.
+- Independently verify one model release offline from public artifacts.
+- Run the fault-injection matrix:
 
 | Case | Expected |
 | - | - |
@@ -201,68 +251,37 @@ Run each case and record the result and the layer that caught it.
 | Redirect to another host | Rejected |
 | Truncated EHBP response body | Rejected |
 
-Deliverable: `docs/findings.md` rows for each case.
-
 Gate: every case fails closed at the right layer, or becomes a finding.
 
-### Phase 7 — Data boundary and TCB review (2–3 days)
+### Phase 6 — Behavior and data-boundary tests (2 days)
 
-- Read the release code that touches prompt text: request handling, logging,
-  metrics, usage records, egress, web search, document tools.
-- Confirm the data-boundary claims in the running code, not the docs.
-- Canary test: send unique strings; check what appears client-side, in proxy
+- Canary strings: send unique values, watch what appears client-side, in proxy
   logs, and on the wire.
-- Review `cvmimage` build inputs and runtime policy; confirm no shell, no
-  operator access, read-only root, default-deny firewall.
-- Review model weight pinning (dm-verity) and the GPU CC config for the model.
-- Confirm persistence claims: no plaintext on disk, prompt cache in memory only.
+- Confirm no plaintext persistence, prompt cache in memory only.
+- Confirm GPU CC mode and the measured config's stance on GPU links.
+- Confirm the access limits: no shell, no operator path, ephemeral disk.
 
-Deliverable: TCB and data-boundary findings.
+Gate: every protected-data claim maps to code or a test.
 
-Gate: every protected-data claim maps to code we read or a test we ran.
+### Phase 7 — Findings and decision (1 day)
 
-### Phase 8 — Findings and decision (1 day)
-
-- Rank findings by severity. Separate "architecture risk" from "implementation
-  bug" from "process gap."
-- List residual risks we accept: AMD hardware and firmware, GPU vendor,
-  physical side channels, Tinfoil ops (stop/refuse/metadata), their internal
-  review quality.
-- Decide: use for sensitive tasks, with conditions; or do not use.
-- Write the conditions: pin measurement, restrict tools, no persistent
-  volumes, log ground truth.
+- Rank findings by severity and type: architecture risk, implementation bug,
+  process gap.
+- List residual risks: AMD hardware/firmware, GPU vendor, side channels,
+  Tinfoil ops, their internal review quality.
+- Decide: use / use with conditions / do not use.
+- Write conditions: pin measurement, restrict tools, no persistent volumes,
+  log ground truth.
 
 Deliverable: `docs/decision.md`.
 
-Gate: a written verdict with evidence links.
-
-## 7. Open questions and allowlist gaps
-
-Truly independent hardware and supply-chain verification needs a few sources
-outside the current allowlist. Without them we end up trusting Tinfoil's cached
-copies.
-
-1. **AMD KDS** (`kdsintf.amd.com`): to fetch VCEK and the root chain directly
-   instead of through `kds-proxy.tinfoil.sh`. Approve?
-2. **Sigstore public root** (`tuf-repo-cdn.sigstore.dev` or the
-   `sigstore/root-signing` GitHub repo): to get the trust root from Sigstore
-   instead of Tinfoil's vendored copy. Approve?
-3. **Rekor** (`rekor.sigstore.dev`): only needed if we want to query inclusion
-   ourselves rather than use the bundle's proof. Approve?
-4. **Mac proxy app source repo name**: need to confirm which `tinfoilsh` repo
-   builds the app we installed.
-5. **Commit raw evidence or keep in `tmp/`?** Recommendation: keep raw in
-   `tmp/`, commit only notes and hashes. Confirm.
-
-## 8. What we will not be able to prove
+## 8. What we cannot prove
 
 - AMD's SEV-SNP and firmware are correct.
 - No side-channel or physical attack.
-- Nvidia GPU confidential computing is correct, and what the measured GPU
-  config allows across GPU links.
-- Tinfoil's internal operations cannot be malicious within what the
-  attestation does not cover.
+- Nvidia GPU CC is correct, and what the measured GPU config allows across
+  GPU links.
+- Tinfoil's internal operations cannot be malicious outside the attestation.
 - The quality of Tinfoil's own release review.
 
-These go in the residual-risk section, not the findings section, unless we
-find evidence they are worse than stated.
+These are residual risks, not findings, unless evidence worsens them.

@@ -50,7 +50,21 @@ It is two pieces:
 - Release is currently an RC (`v0.3.0-rc.8`). Record the installed app's real
   version.
 
-## Tests to run (Phase 4)
+## Source audit checklist
+
+- [ ] Host header validation and DNS-rebinding protection (`--disable-host-check`
+      off by default).
+- [ ] Redirect handling: no following to another host.
+- [ ] Verification failure is fail-closed; request is never forwarded.
+- [ ] `/verification-document` reflects the live verified state.
+- [ ] Headers added or stripped before forwarding; API key path.
+- [ ] Logging: what is logged at each `--verbose`/`--trace` level.
+- [ ] Handshake/IPC with the Electron app; no insecure local socket.
+- [ ] Updater: signature check, trust root, rollback protection, first-run gap.
+- [ ] Install script: integrity vs provenance.
+- [ ] App telemetry and network destinations.
+
+## Tests to run (Phase 5/6)
 
 1. Record installed app version + embedded binary hash; compare its source
    commit to the one audited.

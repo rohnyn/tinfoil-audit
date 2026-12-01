@@ -1,5 +1,8 @@
-# Raw audit artifacts — never commit these
-tmp/
+# Raw audit artifacts and source clones — never commit
+repos/
+artifacts/
+
+# Raw evidence files
 *.pem
 *.crt
 *.der

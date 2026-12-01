@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Clone every in-path repo at a pinned commit.
+# Clones go to repos/ (gitignored). Pinned by SHA, never by tag.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPOS="$ROOT/repos"
+mkdir -p "$REPOS"
+
+clone_at() {
+  local name="$1" url="$2" sha="$3"
+  if [ ! -d "$REPOS/$name/.git" ]; then
+    git clone --quiet --filter=blob:none "$url" "$REPOS/$name"
+  fi
+  git -C "$REPOS/$name" fetch --quiet --tags origin
+  local target
+  target="$(git -C "$REPOS/$name" rev-parse --verify "$sha^{commit}")"
+  git -C "$REPOS/$name" checkout --quiet "$target"
+  local head
+  head="$(git -C "$REPOS/$name" rev-parse HEAD)"
+  if [ "$head" != "$target" ]; then
+    echo "MISMATCH $name: wanted $target got $head" >&2
+    exit 1
+  fi
+  printf '%-38s %s\n' "$name" "$head"
+}
+
+echo "Cloning pinned sources into $REPOS"
+clone_at tinfoil-proxy                    https://github.com/tinfoilsh/tinfoil-proxy                    07dedede9e0b3529bc58b184e0f996ef3a8d937d
+clone_at tinfoil-go                       https://github.com/tinfoilsh/tinfoil-go                       03e8fc1399cc1fc5241a4514bf6b849f67baa286
+clone_at tinfoil-rs                       https://github.com/tinfoilsh/tinfoil-rs                       2ff76e82fc13ae195551c52b232f15d72e6d4821
+clone_at confidential-model-router        https://github.com/tinfoilsh/confidential-model-router        fe157415bba3089a7bd28a3acfe2518423e3b853
+clone_at cvmimage                         https://github.com/tinfoilsh/cvmimage                         ba6affd593d6ef561b4cdf4765f7acf0f70247b0
+clone_at edk2                             https://github.com/tinfoilsh/edk2                             c3c54b74c71a7ea068eb488a4a5383cd77fc870d
+clone_at encrypted-http-body-protocol     https://github.com/tinfoilsh/encrypted-http-body-protocol     6de58891fd9166508047ec3f88e5cc4796d9932b
+clone_at measure-image-action             https://github.com/tinfoilsh/measure-image-action             v0.14.3
+
+echo "Done. Model enclave and modelwrap are added when the model is chosen."
